@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Review - {{ topic }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container">
+    <a href="{{ url_for('main.review') }}"><button type="button">⬅ All</button></a>
+    <a href="{{ back_url }}"><button type="button">🔁 Practice again</button></a>
+    <h2>{{ topic }}</h2>
+    <div style="margin:8px 0;">Stars: {{ "⭐" * entry.stars }}</div>
+
+    <h4>Learning history (Q&A)</h4>
+    {% for pair in entry.conversation %}
+        <div class="response-box">
+            <div><strong>Q:</strong> {{ pair.question }}</div>
+            <div class="markdown"><strong>A:</strong> {{ pair.answer }}</div>
+        </div>
+    {% endfor %}
+
+    <h4>Actions timeline</h4>
+    {% for h in entry.history %}
+        <div class="response-box">
+            <div><strong>Action:</strong> {{ h.action or "—" }} | <strong>At:</strong> {{ h.timestamp }}</div>
+            <div style="margin-top:8px;"><strong>Q:</strong> {{ h.question }}</div>
+        </div>
+    {% endfor %}
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script>
+    window.onload = function () {
+      const answers = document.querySelectorAll(".markdown");
+      answers.forEach(el => {
+        const raw = el.textContent.replace(/^A:\s*/,'');
+        el.innerHTML = "<strong>A:</strong> " + marked.parse(raw);
+      });
+    };
+  </script>
+</body>
+</html>

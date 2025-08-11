@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Review</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .star-header { margin-top: 1rem; }
+    .empty { color:#718096; font-style: italic; }
+    ul { margin-left: 1.25rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div style="margin-bottom:8px;">
+      <a href="{{ url_for('main.index') }}"><button type="button">⬅ Back</button></a>
+    </div>
+
+    <h2>Review</h2>
+
+    {# 若完全沒有項目，顯示提示 #}
+    {% set total = 0 %}
+    {% for g in groups %}
+      {% set total = total + (g["items"] | length) %}
+    {% endfor %}
+    {% if total == 0 %}
+      <p class="empty"></p>
+    {% endif %}
+
+    {% for g in groups %}
+      <h4 class="star-header">{{ g["label"] }}</h4>
+      <ul>
+        {% if g["items"] %}
+          {% for it in g["items"] %}
+            <li><a href="{{ it["url"] }}">{{ it["topic"] }}</a></li>
+          {% endfor %}
+        {% else %}
+          <li class="empty">No items</li>
+        {% endif %}
+      </ul>
+    {% endfor %}
+  </div>
+</body>
+</html>

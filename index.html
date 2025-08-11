@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Scaffold</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    
+    <script>
+        function insertTemplate(text) {
+            document.getElementById("user_input").value = text;
+        }
+
+        function showMoreOptions() {
+            document.getElementById("moreOptions").style.display = "block";
+        }
+
+        function showClarifyTemplate(templateId) {
+            const templates = {
+                "example": "I totally don't understand. Could you give me a concrete example?",
+                "partial": "I don't understand '[your concept here]'",
+                "confirm": "Do you mean '[your understanding]'?"
+            };
+            document.getElementById("user_input").value = templates[templateId];
+        }
+
+        async function recordFeedback(type, el) {
+            const box = el.closest(".response-box");
+            const payload = {
+                type,
+                topic: box?.dataset.topic || "",
+                question: box?.dataset.question || "",
+                answer: box?.dataset.answer || ""
+            };
+            try {
+                await fetch("/feedback", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+            } catch (e) {
+                console.log(e);
+            }
+        }
+        // 页面加载后显示欢迎弹窗（只在第一次访问时显示）
+        window.addEventListener("load", () => {
+            // 检查是否已经显示过欢迎弹窗
+            if (!sessionStorage.getItem('welcomeShown')) {
+                const modal = document.getElementById("welcome-modal");
+                modal.style.display = "flex";
+                // 标记已经显示过
+                sessionStorage.setItem('welcomeShown', 'true');
+                
+                // 点击任意处关闭
+                modal.addEventListener("click", () => {
+                    modal.style.display = "none";
+                });
+            }
+        });
+        window.onload = function () {
+            const answers = document.querySelectorAll(".markdown");
+            answers.forEach(el => {
+                el.innerHTML = marked.parse(el.textContent);
+            });
+            MathJax.typesetPromise();
+        };
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['\\(', '\\)'], ['$', '$']] },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+</head>
+
+<body>
+    <!-- 新增：欢迎弹窗 -->
+    <div id="welcome-modal">
+        <div class="modal-content">
+            Learn Smarter, Ask Deeper.
+        </div>
+    </div>
+    <div class="container">
+        <div style="margin-bottom: 8px; text-align:left;">
+            <a href="{{ url_for('main.review') }}"><button type="button">Review</button></a>
+        </div>
+        <h2>Ask a question</h2>
+        <form id="qa_form" method="POST">
+            <textarea name="user_input" id="user_input" rows="4" placeholder="Type your question here...">{{ prefill or '' }}</textarea><br>
+            <button type="submit">Submit</button>
+            <div class="submit-hint">click once and wait please</div>
+        </form>
+
+        {% if conversation %}
+            {% set pair = conversation|last %}
+            <div class="response-box" data-topic="{{ pair.question }}" data-question="{{ pair.question }}" data-answer="{{ pair.answer }}">
+                <strong>Question:</strong> {{ pair.question }}<br>
+                <strong>Answer:</strong>
+                <div class="markdown">{{ pair.answer }}</div>
+
+                <div class="template-options">
+                    <h4>How do you feel?</h4>
+                    <button onclick="showMoreOptions()">🔴 I still don't understand</button>
+                    <button onclick="recordFeedback('understand', this); insertTemplate('Understood, thank you. Please give me one test question to check if I have fully grasped this concept. Do not reveal the answer yet.')">🟢 I understand</button>
+                    <button onclick="insertTemplate('Can you go deeper into [specific topic]?')">🔵 I want to know more</button>
+
+                    <div id="moreOptions" style="display:none;">
+                        <p><strong>Please select one:</strong></p>
+                        <button onclick="recordFeedback('totally', this); showClarifyTemplate('example')">Totally don't understand</button>
+                        <button onclick="recordFeedback('partial', this); showClarifyTemplate('partial')">Partially don't understand</button>
+                        <button onclick="recordFeedback('confirm', this); showClarifyTemplate('confirm')">Confirm understanding</button>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        <form method="POST" action="/reset">
+            <button type="submit"> Clear Conversation</button>
+        </form>
+    </div>
+</body>
+</html>
+
+
